@@ -36,6 +36,7 @@ Per-person splits, exact minimum-transfer settlements, and personalized PDF emai
 - [Calculations, splits, currency, and settlements](#calculations)
 - [Desktop menu reference](#menu-reference)
 - [Mobile workbook upgrade](#mobile-workbook-upgrade)
+- [Expense Review and statement downloads](#expense-review-and-statement-downloads)
 - [Local development with clasp](#local-development-with-clasp)
 - [Architecture](#architecture)
 - [Configuration and environment](#configuration-and-environment)
@@ -63,6 +64,7 @@ The workflows and screenshots below describe the classic layout. The optional [m
 * **Dynamic Roster Scaling:** Scale your group seamlessly from 2 to 15 people — the grid, dropdowns, person columns, and summary panel auto-adjust on the fly.
 * **Mobile Editing & Confirmation:** Enter expenses and confirm setup through checkboxes in the Sheets app. Send PDF emails from the desktop menu or Apps Script editor.
 * **Reusable Trip Records:** Save complete trip inputs as JSON, download a portable file, reload past trips, and start a blank trip in the same spreadsheet.
+* **Expense Review:** Date-filtered spending charts, participant details, and expense search/filtering in a separate native Review tab. Preview and download personal PDF statements from the desktop menu without sending email.
 * **Optional Mobile Workbook:** Owner-enabled upgrade with participant entry blocks, reusable templates, expense copying, category/trip budgets, spending charts, duplicate checks, and the latest 20 recovery versions per trip. See [activation and verification status](#mobile-workbook-upgrade).
 
 ## Tech Stack
@@ -335,6 +337,8 @@ The exact solver uses `O(n × 2^n)` time and `O(2^n)` memory, with at most 32,76
 | `1. Initialize / Reset Tracker` | Classic: clears/rebuilds active tracker sheets and preserves Records. Upgraded: uses the checkpointed New Trip flow |
 | `2. Recalculate Live Expenses` | Recalculates expense nets and Send Reports live summary; settlement output requires confirmation |
 | `Enable Automatic Currency Conversion` | Classic: installs the FX trigger. Upgraded: repairs the owner-run workbook automation |
+| `Open / Refresh Expense Review` | Opens a native Review tab with date-scoped charts, participant details, and bill search/filters |
+| `Preview / Download Selected Participant Report` | Previews Review!B4's whole-trip confirmed statement and downloads a PDF without email; desktop only |
 | `Confirm / Update Setup` | Classic: validates/rebuilds the roster and confirms setup. Upgraded: also checks expense errors and duplicate acknowledgement |
 | `Confirm All Expenses` | Validates and publishes balances/settlements; upgraded incomplete rows and unacknowledged duplicates block confirmation |
 | `Re-open for Editing (Unconfirm)` | Withdraws the report view |
@@ -351,6 +355,19 @@ The exact solver uses `O(n × 2^n)` time and `O(2^n)` memory, with at most 32,76
 > **Mobile users:** use `Setup!B6` or `Setup!B7` for confirmation and `Setup!E6` to save a trip. Email sending uses the desktop menu or the `sendPdfReports()` function in Apps Script.
 
 ---
+
+## Expense Review and statement downloads
+
+Reload the spreadsheet, then choose **Expense Splitter → Open / Refresh Expense Review**. This creates a separate **Review** tab without resetting inputs. If you already have an unrelated tab named Review, rename it first.
+
+- **B2:B3:** optional inclusive start/end dates, using the trip timezone. Enter calendar dates or `yyyy-mm-dd`. Blank bounds cover the remaining trip dates. Undated or invalid-date bills appear without date bounds and are omitted when a date bound is set.
+- **B4:** optional participant. The detail table shows their paid amount, consumed share, net, and relevant bill count for the selected dates. Relevant bills include expenses they paid or positively shared.
+- **B5:B8:** description search, payer, category, and validation status. Clear search/payer/category to remove those filters; choose All to clear the status filter. Classic expenses are Uncategorized.
+- **B9:** refresh checkbox. Filter edits and processed expense recalculations also refresh the view. Check B10 for errors and update time. Invalid filters clear previous output. Controls are shared among collaborators.
+
+Category/day charts and group totals use only the date range. The bill list uses every filter; excluded rows never contribute to totals. Participant details use the date range and participant selection. Payment instructions always use the whole confirmed trip and the same rounded plan as emailed statements. Review never sorts or edits original expense rows; use the displayed Expenses row number to edit a bill. Review controls and generated output are not part of portable exports or recovery snapshots.
+
+To preview a statement, select a participant in **Review!B4**, confirm valid setup/expenses, then choose **Expense Splitter → Preview / Download Selected Participant Report** on desktop. The dialog shows the whole-trip personal statement and offers **Download PDF**. Date/search filters do not restrict statements. Download uses the existing Apps Script PDF renderer, requires authorization, and sends no email. If the statement changes while the dialog is open, close it and preview again. Native mobile review/trigger behavior and Google's PDF conversion require live verification.
 
 ## Mobile Workbook Upgrade
 

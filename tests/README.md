@@ -60,6 +60,12 @@ Before release, use a disposable copy to:
 
 ## Visual PDF Previews
 
+`node --test tests/expense-review.test.cjs` covers inclusive timezone-aware date filters, undated/excluded rows, participant relevance, independent analytics and bill filters, classic/upgraded edit routing, source preservation, invalid-filter clearing, unrelated-tab protection, report confirmation, statement parity, stale PDF requests, and sandboxed/escaped preview output. PDF bytes and dialog boundaries are mocked; these checks do not prove Google PDF conversion or browser/native rendering.
+
+The 2026-12-03 run passed all 296 tests, including eight review/report cases, browser-script download success/failure checks, and a 15-person/500-expense review. `node --check Code.js` and `git diff --check` also passed. No live spreadsheet or Google PDF conversion was exercised.
+
+For live verification, open Review in a disposable classic copy and an upgraded copy. Change every filter and B9 from desktop and native mobile; compare displayed row references and date-scoped totals to source inputs. Confirm only valid expenses enable whole-trip payment instructions. Select a participant in B4, open the desktop preview, download a PDF, and compare it to the existing renderer's statement. Change expenses after preview and confirm an outdated download is rejected. Do not send real email for these checks.
+
 Generated files in `tests/previews/` are local artifacts ignored by Git. Keep intentional documentation screenshots in `assets/`.
 
 Run `node tests/preview-pdf.cjs` to generate receive, pay, settled, and 80-expense HTML samples in `tests/previews/`. The samples call the production report builder with fictional ledger data; they never send email. Open the HTML files in a browser, then print to A4 PDF with browser headers and footers disabled.

@@ -42,6 +42,7 @@ The original five-input-column layout is migrated to classic Currency F when reb
 | Expenses | Up to 500 input rows at 2–501; one generated net column per active participant |
 | Send Reports | Always-live summary at H:K; confirmed personal balances and settlement instructions at A:F |
 | Records | Latest saved portable JSON snapshot for each saved trip ID |
+| Review | Optional generated review in both workbook modes: shared date/person/search/payer/category/status controls, date-scoped charts and participant totals, filtered raw bill references, and whole-trip confirmed payment instructions |
 | Dashboard | Upgraded totals, excluded-row count, duplicates, advisory budgets, charts, and processing/recovery status |
 | Quick Entry | Upgraded participant directory, 15 vertical draft blocks, template dropdowns, and copy/submit/reset controls |
 | Budgets | Upgraded trip allowance, up to 100 category allowances, and explicit budget-currency review |
@@ -74,6 +75,9 @@ For a guided submission:
 Receipt phases are `allocated`, `writing`, `committed`, and explicit `cancelled`. A retry that finds its verified expense reconciles it rather than appending another. A new acknowledged generation permits a deliberate identical bill, which remains subject to duplicate warnings. An ambiguous outcome with no verifiable expense is not blindly retried; the owner inspects it through History and can cancel the request without adding or deleting expenses.
 
 ## Calculation and Reporting Contracts
+
+- `openExpenseReview()` creates the Review surface only on explicit request; an unrelated existing Review tab is not overwritten. `refreshExpenseReview_()` runs on filter edits and recalculation when the surface exists. `buildExpenseReview_()` aggregates original ledger minor units without modifying inputs or re-running allocations on a subgroup. Dates are inclusive calendar dates in the spreadsheet timezone; undated bills are omitted only when date bounds exist. Other bill-list filters do not change analytics totals. Generated review output and controls are neither portable input nor recovery state.
+- `showSelectedReportPreview()` selects Review!B4's current participant and displays an escaped statement inside a sandboxed iframe. `reviewReport_()` enforces the same setup/expense/duplicate gates and whole-unit settlement plan as email. `getReviewReportPdf(personId, token)` recomputes that confirmed statement under the document lock and rejects a changed preview token before PDF conversion. It returns PDF bytes as base64 for a browser Blob download and never invokes MailApp. The token binds rendered HTML, trip identity, and timezone; it is a stale-preview check, not an access credential. Workbook collaborators retain shared-workbook visibility.
 
 - `toMinor_()`, allocation helpers, and `buildLedger_()` calculate with integer minor units. All supported currencies currently use two decimal places, regardless of their usual currency precision.
 - Equal, exact, percentage, and exclusion syntax share `parseSplitAmong_()`. Exact source totals are validated before historical conversion. Remainders follow deterministic participant ordering.

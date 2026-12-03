@@ -128,6 +128,8 @@ function onOpen() {
     .addItem('1. Initialize / Reset Tracker', 'setup')
     .addItem('2. Recalculate Live Expenses', 'recalculateAll')
     .addItem('Enable Automatic Currency Conversion', 'enableAutomaticFx')
+    .addItem('Open / Refresh Expense Review', 'openExpenseReview')
+    .addItem('Preview / Download Selected Participant Report', 'showSelectedReportPreview')
     .addSeparator()
     .addItem('Confirm / Update Setup', 'confirmSetupFromMenu')
     .addItem('Confirm All Expenses', 'confirmAllExpenses')
@@ -1199,6 +1201,8 @@ function handleEdit_(e) {
   const col = range.getColumn();
   const a1 = range.getA1Notation();
 
+  if (sheetName === 'Review') return handleExpenseReviewEdit_(e);
+
   if (sheetName === SHEET_SETUP) {
     if (col <= 5 && col + range.getNumColumns() - 1 >= 5 &&
         row <= 4 && row + range.getNumRows() - 1 >= 4) {
@@ -1908,6 +1912,7 @@ function recalculateAll(forceReports) {
   const ledger = buildLedger_();
   const roster = ledger.roster;
   if (workbookV3_()) refreshWorkbookViews_(ledger);
+  if (ss.getSheetByName('Review')) refreshExpenseReview_(ledger);
 
   if (!roster.length) {
     updateSendReportsSheet(ledger);
@@ -2957,6 +2962,221 @@ function sendPdfReports() {
   }
 
   safeAlert(message);
+}
+
+/* Review is generated separately: filtering never sorts or edits expense inputs. */
+function reviewDate_(value, timezone) {
+  if (value === '' || value == null) return '';
+  if (value instanceof Date && Number.isFinite(value.getTime())) return Utilities.formatDate(value, timezone, 'yyyy-MM-dd');
+  const text = String(value).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || !Number.isFinite(Date.parse(text)) ||
+      new Date(text).toISOString().slice(0, 10) !== text) throw new Error('Use a valid calendar date (yyyy-MM-dd).');
+  return text;
+}
+
+function buildExpenseReview_(ledger, data, filters, timezone) {
+  const from = reviewDate_(filters.from, timezone);
+  const to = reviewDate_(filters.to, timezone);
+  if (from && to && from > to) throw new Error('Start date must not follow end date.');
+  const person = filters.person ? ledger.roster.find(item => item.name === filters.person) : null;
+  if (filters.person && !person) throw new Error('Select a current participant or clear Participant.');
+  if (!['All', 'Valid', 'Needs attention'].includes(filters.status)) throw new Error('Choose a listed validation status.');
+  const categories = new Map();
+  const days = new Map();
+  const people = ledger.roster.map(item => ({ ...item, paidMinor: 0, spentMinor: 0, count: 0 }));
+  const rows = [];
+  let count = 0;
+  let excluded = 0;
+  let undated = 0;
+  let totalMinor = 0;
+  data.forEach((raw, index) => {
+    if (!raw.some(value => String(value == null ? '' : value).trim() !== '')) return;
+    const row = index + 2;
+    const expense = ledger.rowRecords.get(row);
+    let day = '';
+    try { day = reviewDate_(raw[0], timezone); } catch (error) { /* Keep undated drafts visible without a date filter. */ }
+    if (!day) undated++;
+    if ((from || to) && (!day || (from && day < from) || (to && day > to))) return;
+    const category = expense ? expense.category || 'Uncategorized' : String(raw[6] || '').trim() || 'Uncategorized';
+    const warning = ledger.warnings && ledger.warnings.get(row);
+    const error = ledger.errors.filter(message => message.startsWith(`Row ${row}:`)).join(' ');
+    const status = expense ? warning || 'Valid' : error || 'Incomplete / invalid — excluded from totals';
+    if (expense) {
+      count++;
+      totalMinor += expense.amountMinor;
+      categories.set(category, (categories.get(category) || 0) + expense.amountMinor);
+      const dayLabel = day || 'Undated';
+      days.set(dayLabel, (days.get(dayLabel) || 0) + expense.amountMinor);
+      people.forEach(item => {
+        if (expense.paidById === item.id) item.paidMinor += expense.amountMinor;
+        item.spentMinor += expense.allocations.get(item.id) || 0;
+        if (expense.paidById === item.id || (expense.allocations.get(item.id) || 0) > 0) item.count++;
+      });
+    } else excluded++;
+    const relevant = !person || (expense && (expense.paidById === person.id || (expense.allocations.get(person.id) || 0) > 0));
+    if (!relevant || (filters.payer && String(raw[3]).trim() !== filters.payer) ||
+        (filters.category && category !== filters.category) ||
+        (filters.search && !String(raw[1]).toLocaleLowerCase().includes(filters.search.toLocaleLowerCase())) ||
+        (filters.status === 'Valid' && status !== 'Valid') ||
+        (filters.status === 'Needs attention' && status === 'Valid')) return;
+    rows.push([row, day || String(raw[0] || ''), String(raw[1] || ''), String(raw[3] || ''),
+      category, raw[2], String(raw[5] || ''), expense ? fromMinor_(expense.amountMinor) : '',
+      person && expense ? fromMinor_(expense.allocations.get(person.id) || 0) : '', status]);
+  });
+  return { from, to, person, totalMinor, excluded, undated, people, rows, count,
+    categoryRows: [...categories].map(([name, amount]) => [name, fromMinor_(amount)]),
+    dayRows: [...days].sort((a, b) => a[0].localeCompare(b[0])).map(([day, amount]) => [day, fromMinor_(amount)]) };
+}
+
+function openExpenseReview() {
+  return withTripLock_(() => {
+    if (workbookPendingOperation_()) throw new Error('Recover the interrupted operation before reviewing expenses.');
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const existing = ss.getSheetByName('Review');
+    if (existing && existing.getRange('A1').getValue() !== 'EXPENSE REVIEW') throw new Error('Rename your existing Review tab before opening Expense Review.');
+    const sheet = existing || ss.insertSheet('Review');
+    sheet.getRange('A1').setValue('EXPENSE REVIEW').setFontWeight('bold');
+    sheet.getRange('A2:A12').setValues([['From date'], ['To date'], ['Participant (blank = everyone)'],
+      ['Description search'], ['Payer (blank = everyone)'], ['Category (blank = all)'], ['Validation status'],
+      ['Refresh'], ['Updated / status'], ['Scope'], ['Selected participant']]);
+    sheet.getRange('B2:B3').setNumberFormat('yyyy-mm-dd');
+    if (!existing) {
+      sheet.getRange('B8').setValue('All');
+      sheet.getRange('B9').insertCheckboxes().setValue(false);
+    }
+    sheet.setColumnWidth(1, 240).setColumnWidth(2, 210);
+    sheet.setFrozenRows(1);
+    refreshExpenseReview_();
+    ss.setActiveSheet(sheet);
+  });
+}
+
+function handleExpenseReviewEdit_(e) {
+  if (e.range.getColumn() > 2 || e.range.getColumn() + e.range.getNumColumns() - 1 < 2 ||
+      e.range.getRow() > 9 || e.range.getRow() + e.range.getNumRows() - 1 < 2) return;
+  try { refreshExpenseReview_(); }
+  finally { e.range.getSheet().getRange('B9').setValue(false); }
+}
+
+function refreshExpenseReview_(suppliedLedger) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Review');
+  if (!sheet || sheet.getRange('A1').getValue() !== 'EXPENSE REVIEW') return;
+  // Clear old output first so invalid filters cannot leave apparently current totals.
+  sheet.getCharts().forEach(chart => sheet.removeChart(chart));
+  if (sheet.getMaxRows() > 15) sheet.getRange(16, 1, sheet.getMaxRows() - 15, 10).clearContent();
+  try {
+    const ledger = suppliedLedger || buildLedger_();
+    const input = ss.getSheetByName(SHEET_EXPENSES);
+    const data = input.getRange(2, 1, MAX_DATA_ROWS, workbookV3_() ? 7 : 6).getValues();
+    const values = sheet.getRange('B2:B8').getValues().map(row => row[0]);
+    const filters = { from: values[0], to: values[1], person: String(values[2] || ''), search: String(values[3] || '').trim(),
+      payer: String(values[4] || ''), category: String(values[5] || ''), status: String(values[6] || 'All') };
+    const result = buildExpenseReview_(ledger, data, filters, ss.getSpreadsheetTimeZone());
+    const choices = list => SpreadsheetApp.newDataValidation().requireValueInList(list, true).setAllowInvalid(true).build();
+    sheet.getRange('B4').setDataValidation(choices(ledger.roster.map(person => person.name)));
+    sheet.getRange('B6').setDataValidation(choices(ledger.roster.map(person => person.name)));
+    sheet.getRange('B7').setDataValidation(choices([...new Set(data.filter(row => row.some(value => value !== ''))
+      .map(row => workbookV3_() ? String(row[6] || '').trim() || 'Uncategorized' : 'Uncategorized'))]));
+    sheet.getRange('B8').setDataValidation(choices(['All', 'Valid', 'Needs attention']));
+    sheet.getRange('B10').setValue(`Updated ${new Date().toISOString()} | ${ledger.errors.length} trip error(s) | ${ledger.duplicateCount || 0} unacknowledged duplicate(s)`);
+    sheet.getRange('B11').setValue('Charts/totals: date range only. Bill list: all filters. Payments/reports: whole confirmed trip. Shared controls.');
+    sheet.getRange('B12').setValue(literalSheetCell_(filters.person || 'Everyone'));
+    const tables = [
+      { title: `SPENDING (${getCurrencySymbol_()})`, header: ['Measure', 'Value'], rows: [
+        ['Total spent', fromMinor_(result.totalMinor)], ['Valid bills', result.count], ['Excluded rows in date range', result.excluded],
+        ['Undated rows in whole trip (omitted when dates are filtered)', result.undated], ['Matching bill rows', result.rows.length]] },
+      { title: 'CATEGORY SPENDING', header: ['Category', 'Spent'], rows: result.categoryRows, chart: true },
+      { title: 'DAILY SPENDING', header: ['Date', 'Spent'], rows: result.dayRows, chart: true },
+      { title: 'PARTICIPANT DETAILS — DATE RANGE', header: ['Person', 'Paid', 'Consumed', 'Net', 'Relevant bills'],
+        rows: result.people.filter(person => !result.person || person.id === result.person.id)
+          .map(person => [person.name, fromMinor_(person.paidMinor), fromMinor_(person.spentMinor), fromMinor_(person.paidMinor - person.spentMinor), person.count]) },
+      { title: 'PAYMENT INSTRUCTIONS — WHOLE TRIP', header: ['From', 'To', 'Amount'], rows: [] },
+      { title: 'BILLS — ALL FILTERS (edit original Expenses rows)',
+        header: ['Expense row', 'Date', 'Description', 'Payer', 'Category', 'Original amount', 'Original currency (blank = base)', 'Base amount', 'Selected person share', 'Validation'], rows: result.rows }
+    ];
+    const paymentTable = tables[4];
+    if (isExpensesConfirmed() && !ledger.errors.length && !ledger.duplicateCount) {
+      paymentTable.rows = calculateOptimalSettlements_(buildWholeUnitLedger_(ledger))
+        .filter(payment => !result.person || payment.fromId === result.person.id || payment.toId === result.person.id)
+        .map(payment => [payment.from, payment.to, fromMinor_(payment.amountMinor)]);
+      if (!paymentTable.rows.length) paymentTable.rows = [['No payment required', '', '']];
+    } else paymentTable.rows = [['Confirm valid expenses to see final instructions', '', '']];
+    let row = 16;
+    tables.forEach(table => {
+      workbookFit_(sheet, row + table.rows.length + 18, 10);
+      sheet.getRange(row, 1).setValue(table.title).setFontWeight('bold');
+      sheet.getRange(row + 1, 1, 1, table.header.length).setValues([table.header]).setFontWeight('bold');
+      if (table.rows.length) sheet.getRange(row + 2, 1, table.rows.length, table.header.length)
+        .setValues(table.rows.map(values => values.map(literalSheetCell_)));
+      if (table.chart && table.rows.length) sheet.insertChart(sheet.newChart().setChartType(Charts.ChartType.COLUMN)
+        .addRange(sheet.getRange(row + 1, 1, table.rows.length + 1, 2)).setNumHeaders(1)
+        .setPosition(row + table.rows.length + 3, 1, 0, 0).setOption('title', table.title)
+        .setOption('width', 355).setOption('height', 245).build());
+      row += table.rows.length + (table.chart && table.rows.length ? 18 : 5);
+    });
+  } catch (error) {
+    sheet.getRange('B10').setValue(`Review unavailable: ${error.message}`);
+  }
+}
+
+function reviewReport_(personId) {
+  if (workbookPendingOperation_()) throw new Error('Recover the interrupted operation before previewing reports.');
+  if (!validateSetupStatus() || !isExpensesConfirmed()) throw new Error('Confirm setup and expenses before previewing reports.');
+  const ledger = buildWholeUnitLedger_(buildLedger_());
+  if (ledger.errors.length || ledger.duplicateCount) throw new Error('Resolve expense errors and unacknowledged duplicates before previewing reports.');
+  if (!ledger.expenses.length) throw new Error('No valid expenses found.');
+  const person = ledger.roster.find(item => String(item.id) === String(personId));
+  if (!person) throw new Error('Select a current participant in Review!B4.');
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tripName = String(ss.getSheetByName(SHEET_SETUP).getRange(SETUP_TRIP_NAME_CELL).getValue());
+  const html = buildParticipantReportHtml_({ ledger, settlements: calculateOptimalSettlements_(ledger), person,
+    tripName, currency: getCurrencySymbol_(), generatedOn: Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'dd-MMM-yyyy') });
+  return { html, person, filename: `${tripName} - ${person.name} Expense Report.pdf`,
+    token: workbookHash_({ html, tripId: ss.getSheetByName(SHEET_SETUP).getRange(SETUP_TRIP_ID_CELL).getValue(), timezone: ss.getSpreadsheetTimeZone() }) };
+}
+
+function getReviewReportPdf(personId, token) {
+  return withTripLock_(() => {
+    const report = reviewReport_(personId);
+    if (report.token !== token) throw new Error('Report changed. Close this dialog and preview again.');
+    const pdf = HtmlService.createHtmlOutput(report.html).getAs('application/pdf');
+    return { filename: report.filename, base64: Utilities.base64Encode(pdf.getBytes()) };
+  });
+}
+
+function showSelectedReportPreview() {
+  const report = withTripLock_(() => {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('Review');
+    const name = sheet && sheet.getRange('B4').getValue();
+    const person = getRoster().find(item => item.name === name);
+    if (!person) throw new Error('Open Expense Review and select a participant in Review!B4 first.');
+    return reviewReport_(person.id);
+  });
+  const html = `<!DOCTYPE html><html><head><base target="_top"><style>
+    body{font:14px Arial,sans-serif;color:#1e293b}button{padding:12px}iframe{width:100%;height:650px;border:1px solid #ccc}
+    </style></head><body><p>Whole confirmed trip. No email is sent. Download uses the same statement renderer as email.</p>
+    <button id="download" data-person="${escapeHtml_(String(report.person.id))}" data-token="${escapeHtml_(report.token)}">Download PDF</button>
+    <p id="status" role="status" aria-live="polite"></p>
+    <iframe title="Participant statement" sandbox="" srcdoc="${escapeHtml_(report.html)}"></iframe>
+    <script>
+    const button = document.getElementById('download');
+    const status = document.getElementById('status');
+    button.addEventListener('click', () => {
+      button.disabled = true; status.textContent = 'Preparing PDF…';
+      google.script.run.withSuccessHandler(result => {
+        const bytes = Uint8Array.from(atob(result.base64), c => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], {type:'application/pdf'}));
+        const link = document.createElement('a'); link.href = url; link.download = result.filename;
+        link.textContent = 'Save PDF'; status.textContent = ''; status.appendChild(link);
+        link.click(); window.addEventListener('unload', () => URL.revokeObjectURL(url), {once:true});
+        button.disabled = false;
+      }).withFailureHandler(error => { status.textContent = error.message || String(error); button.disabled = false; })
+        .getReviewReportPdf(button.dataset.person, button.dataset.token);
+    });
+    </script></body></html>`;
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(1000).setHeight(800), 'Participant report preview');
 }
 
 /* =========================================================
@@ -4292,6 +4512,7 @@ function handleWorkbookEdit_(e) {
       if (workbookPendingOperation_()) {
         throw new Error('Maintenance is unfinished. Organizer must recover the interrupted operation.');
       }
+      if (name === 'Review') return handleExpenseReviewEdit_(e);
       if (name === 'Quick Entry' && row >= QUICK_BLOCK_FIRST && row < TEMPLATE_FIRST_ROW - 3) {
         const slot = Math.floor((row - QUICK_BLOCK_FIRST) / QUICK_BLOCK_HEIGHT) + 1;
         draft = workbookDraft_(slot);
