@@ -39,7 +39,7 @@ Sort nonzero balances by stable person ID. For each subset, store its balance su
 
 Reconstruct the chosen ordering and split it wherever the running balance returns to zero. This yields the maximum number of disjoint balanced groups. Settle each group with the existing greedy payment generator. Maximum grouping ensures no group can split further, so a group of k people uses exactly k − 1 transfers. Verify the final count equals nonzero people minus groups and that every balance clears.
 
-Add an `Explanation` column after `Instruction` in `Send Reports`. Derive text from the real ledger and replay the selected payments in display order. Use: “[Person A] owes ₹X. [Person B] needs ₹Y. Pay ₹[smaller of X or Y] so at least one person reaches ₹0 balance.” Substitute actual names, current outstanding amounts, and configured currency. Wrap text and constrain column width.
+Add an `Explanation` column after `Instruction` in `Send Reports`. Derive text from the real ledger and replay the selected payments in display order. Use: "[Person A] owes ₹X. [Person B] needs ₹Y. Pay ₹[smaller of X or Y] so at least one person reaches ₹0 balance." Substitute actual names, current outstanding amounts, and configured currency. Wrap text and constrain column width.
 
 ## Implementation and Verification Plan
 

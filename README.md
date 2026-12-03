@@ -1,9 +1,9 @@
 <div align="center">
 
-# ✈️ Dynamic Group Travel Expense Splitter
+# Group Travel Expense Splitter
 
-**A zero-dependency, open-source Splitwise alternative built directly inside Google Sheets.**
-Per-person splits, exact minimum-transfer settlements, and personalized PDF email reports. An optional mobile workbook adds guided entry, budget charts, validation, and versioned recovery.
+Split trip expenses in Google Sheets, calculate the fewest settlement transfers, and send personal PDF statements.
+Review spending by date or participant. The optional mobile workbook adds guided entry, budgets, validation, and recovery history.
 
 [![Google Apps Script](https://img.shields.io/badge/Google%20Apps%20Script-4285F4?style=for-the-badge&logo=google&logoColor=white)](#quick-start)
 [![Google Sheets](https://img.shields.io/badge/Google%20Sheets-34A853?style=for-the-badge&logo=googlesheets&logoColor=white)](#quick-start)
@@ -18,7 +18,7 @@ Per-person splits, exact minimum-transfer settlements, and personalized PDF emai
 
 <br /><br />
 
-[**🚀 Click Here to Make a Copy in Google Drive**](https://docs.google.com/spreadsheets/d/1RhpHiZl04dA-AfKIuFesJz137zO-eatgfG5TYGRXXJM/copy)
+[**Copy the Google Sheets template**](https://docs.google.com/spreadsheets/d/1RhpHiZl04dA-AfKIuFesJz137zO-eatgfG5TYGRXXJM/copy)
 *(No installation required for non-technical users)*
 
 </div>
@@ -52,7 +52,7 @@ The workflows and screenshots below describe the classic layout. The optional [m
 
 <a id="features"></a>
 
-## 🌟 Why Use This Over Splitwise?
+## Features
 
 * **Self-Hosted in Google Sheets:** No application subscription or ads. Supports up to 15 people and 500 expense rows per tracker; Google service quotas still apply.
 * **Live Calculations:** Per-person net columns update on expense edits. Local expenses need no API call; foreign rates are fetched on the first lookup and reused for 24 hours.
@@ -60,8 +60,8 @@ The workflows and screenshots below describe the classic layout. The optional [m
 * **Historical Currency Conversion:** Blank row currencies inherit the trip base currency. Override with an ISO code to convert using the transaction date.
 * **Live Summary Panel:** **Send Reports!H:K** always shows total group spending, each person's paid amount, consumed share, and net balance. It updates while editing expenses, even before confirmation.
 * **Exact Settlement Engine:** On confirmation, uses subset dynamic programming to find the fewest possible transfers for up to 15 people. Every settlement row explains the outstanding debt, credit, and payment amount.
-* **Automated PDF Email Statements:** Generates clean, personalized HTML/PDF expense reports — each person receives only the expenses that involve them — dispatched via Gmail in one click.
-* **Dynamic Roster Scaling:** Scale your group seamlessly from 2 to 15 people — the grid, dropdowns, person columns, and summary panel auto-adjust on the fly.
+* **Personal PDF statements:** Send reports by email. Each person receives only expenses they paid or shared.
+* **Roster changes:** Adjust the group from 2 to 15 people. The grid, dropdowns, participant columns, and summary resize with it.
 * **Mobile Editing & Confirmation:** Enter expenses and confirm setup through checkboxes in the Sheets app. Send PDF emails from the desktop menu or Apps Script editor.
 * **Reusable Trip Records:** Save complete trip inputs as JSON, download a portable file, reload past trips, and start a blank trip in the same spreadsheet.
 * **Expense Review:** Date-filtered spending charts, participant details, and expense search/filtering in a separate native Review tab. Preview and download personal PDF statements from the desktop menu without sending email.
@@ -92,7 +92,7 @@ For local development, install Node.js 22 or newer and Git. The full test suite 
 
 <a id="screenshots"></a>
 
-## 📸 Screenshots & Workflow
+## Screenshots & Workflow
 
 ### 1. Trip & Roster Setup
 
@@ -139,7 +139,7 @@ For local development, install Node.js 22 or newer and Git. The full test suite 
 
 <a id="quick-start"></a>
 
-## ⚡ Quick Start
+## Quick Start
 
 Use a Google account with permission to edit your own spreadsheet copy. Node.js and clasp are only needed for local development.
 
@@ -147,7 +147,7 @@ Use a Google account with permission to edit your own spreadsheet copy. Node.js 
 
 Saved **Records** survive initialization. Use **New Trip** for the next journey: it saves current inputs before clearing the active trip. After installing this update, reload the spreadsheet to add Records and the Save Trip checkbox without resetting existing inputs.
 
-### Option A: 1-Click Google Sheet Template (Easiest)
+### Option A: Copy the Google Sheets template
 
 1. Click the **[Make a Copy Template Link](https://docs.google.com/spreadsheets/d/1RhpHiZl04dA-AfKIuFesJz137zO-eatgfG5TYGRXXJM/copy)**.
 2. Open the newly created spreadsheet in your Google Drive.
@@ -183,7 +183,7 @@ Confirmation is a report-visibility gate, not an edit lock: classic expense edit
 
 The classic workbook has four tabs. The optional upgrade retains them and adds Dashboard, Quick Entry, Budgets, History, and the internal _Tracker State sheet.
 
-### 1️⃣ Setup
+### Setup
 
 Configure the trip and the group:
 
@@ -200,11 +200,11 @@ Configure the trip and the group:
 | `Setup!E4` | Timezone dropdown; also accepts other supported timezone names | Current spreadsheet timezone |
 | `Setup!A9:C…` | Roster: `#` · `Name` · `Email (optional)` — rows scale with B3 | — |
 
-> Emails are **optional** — only people with an email address receive PDF reports; everyone else is cleanly skipped and logged.
+> Emails are optional. Participants without an email address are skipped and logged when sending reports.
 
 Choose **Setup!E4** on desktop or mobile. Suggestions cover common timezones; type another supported name such as `America/Argentina/Buenos_Aires` when needed. The selection updates the [spreadsheet timezone](https://developers.google.com/apps-script/reference/spreadsheet/spreadsheet#setSpreadsheetTimeZone(String)) for all collaborators. Existing expense calendar dates remain unchanged, including across daylight saving offsets. FX dates, report dates, and delivery timestamps follow the selected timezone. Invalid selections restore the previous setting. Changing timezone requires setup confirmation again. Initialization and New Trip keep the current spreadsheet timezone. Reloading an existing tracker adds this control without clearing inputs.
 
-### 2️⃣ Expenses
+### Expenses
 
 In the classic layout, enter expenses in columns **A–F**; everything else is computed live. The optional mobile upgrade below adds Category in G, a hidden ID in H, and starts participant outputs at I.
 
@@ -231,14 +231,14 @@ The live summary is in **Send Reports!H:K**. Expenses contains input columns A:F
 
 **Duo example:** if Person 2 pays a ₹1,000 hotel bill split between both, the summary shows **Spent ₹500** for each person. Person 1's net is **−₹500** and Person 2's net is **+₹500**. The generated expense-row columns show those signed nets, not the ₹500 shares.
 
-### 3️⃣ Send Reports
+### Send Reports
 
 The live summary in **H:K** is always available and recalculates on expense edits. The report and settlement tables in **A:F** require `Setup!B6` (**Setup Confirmed?**) to be checked. Use **Confirm All Expenses** to refresh the report after reviewing expenses. It shows:
 
 * **Personal Balances Summary** — per-person Total Paid, Total Share, Net Balance, and email delivery status.
 * **Simplified Settlement Plan** — the minimum set of "X pays Y ₹amount" transactions that settles the whole group.
 
-### 4️⃣ Records
+### Records
 
 Each saved trip occupies one row. Columns A:E show the trip ID, name, UTC save time, number of nonempty expense input rows, and JSON part count. JSON occupies F onward in parts of at most 40,000 characters, each prefixed `JSON:`. Large trips therefore fit across multiple cells. Keep archive cells and the current trip ID unchanged; use the menu to manage records.
 
@@ -261,7 +261,7 @@ On mobile, `Setup!E6` saves to Records. File download/import and record-manageme
 
 <a id="calculations"></a>
 
-## ⚙️ How It Works
+## How It Works
 
 ### Supported inputs & delivery
 
@@ -312,7 +312,7 @@ Net balances → optimal independent groups → payments within each group
 
 For debts of ₹8, ₹7, and ₹5 with credits of ₹12 and ₹8, the solver finds two groups: `(−₹8, +₹8)` and `(−₹7, −₹5, +₹12)`. It generates three transfers instead of the four produced by ungrouped greedy matching. The existing greedy helper is used only inside optimal groups, where it produces the required minimum.
 
-The **Explanation** column beside each payment uses this template: “[Person A] owes ₹X. [Person B] needs ₹Y. Pay ₹[smaller of X or Y] so at least one person reaches ₹0 balance.” Names, outstanding amounts, and currency come from the actual payment plan. Payment order is deterministic, and PDF payment instructions use the same plan.
+The **Explanation** column beside each payment uses this template: "[Person A] owes ₹X. [Person B] needs ₹Y. Pay ₹[smaller of X or Y] so at least one person reaches ₹0 balance." Names, outstanding amounts, and currency come from the actual payment plan. Payment order is deterministic, and PDF payment instructions use the same plan.
 
 The exact solver uses `O(n × 2^n)` time and `O(2^n)` memory, with at most 32,768 subsets for 15 people. It blocks invalid balances, unsafe integer totals, and groups above the supported limit. It never substitutes an approximate plan. See the [design and decision log](docs/plans/optimal-settlements.md).
 
@@ -327,7 +327,7 @@ The exact solver uses `O(n × 2^n)` time and `O(2^n)` memory, with at most 32,76
 
 <a id="menu-reference"></a>
 
-## 🧰 Menu Reference (Desktop)
+## Menu Reference (Desktop)
 
 | Menu Item | Action |
 |-----------|--------|
@@ -360,14 +360,27 @@ The exact solver uses `O(n × 2^n)` time and `O(2^n)` memory, with at most 32,76
 
 Reload the spreadsheet, then choose **Expense Splitter → Open / Refresh Expense Review**. This creates a separate **Review** tab without resetting inputs. If you already have an unrelated tab named Review, rename it first.
 
-- **B2:B3:** optional inclusive start/end dates, using the trip timezone. Enter calendar dates or `yyyy-mm-dd`. Blank bounds cover the remaining trip dates. Undated or invalid-date bills appear without date bounds and are omitted when a date bound is set.
-- **B4:** optional participant. The detail table shows their paid amount, consumed share, net, and relevant bill count for the selected dates. Relevant bills include expenses they paid or positively shared.
-- **B5:B8:** description search, payer, category, and validation status. Clear search/payer/category to remove those filters; choose All to clear the status filter. Classic expenses are Uncategorized.
-- **B9:** refresh checkbox. Filter edits and processed expense recalculations also refresh the view. Check B10 for errors and update time. Invalid filters clear previous output. Controls are shared among collaborators.
+| Review cell | Control |
+| --- | --- |
+| B2:B3 | Optional inclusive start/end dates in the trip timezone; enter calendar dates or `yyyy-mm-dd` |
+| B4 | Participant; blank shows everyone |
+| B5 | Description search; blank clears it |
+| B6:B7 | Payer and category; blank clears either filter. Classic bills are Uncategorized |
+| B8 | Validation status; All clears the filter |
+| B9 | Refresh checkbox |
+| B10 | Update time or error |
 
-Category/day charts and group totals use only the date range. The bill list uses every filter; excluded rows never contribute to totals. Participant details use the date range and participant selection. Payment instructions always use the whole confirmed trip and the same rounded plan as emailed statements. Review never sorts or edits original expense rows; use the displayed Expenses row number to edit a bill. Review controls and generated output are not part of portable exports or recovery snapshots.
+Charts and group totals use the date range. Participant details also use the selected person and show paid, consumed, net, and relevant bill count. The bill list uses every filter. A participant's relevant bills are those they paid or positively shared. Invalid rows never contribute to totals. Undated or invalid-date bills appear without date bounds; setting either date bound omits them.
 
-To preview a statement, select a participant in **Review!B4**, confirm valid setup/expenses, then choose **Expense Splitter → Preview / Download Selected Participant Report** on desktop. The dialog shows the whole-trip personal statement and offers **Download PDF**. Date/search filters do not restrict statements. Download uses the existing Apps Script PDF renderer, requires authorization, and sends no email. If the statement changes while the dialog is open, close it and preview again. Native mobile review/trigger behavior and Google's PDF conversion require live verification.
+Filter edits and processed expense recalculations refresh the view. Invalid filters clear previous output. All collaborators share these controls. Review leaves original rows untouched; edit bills using their displayed Expenses row numbers. Review controls and output are excluded from portable exports and recovery snapshots.
+
+For a statement preview:
+
+1. Select a participant in **Review!B4** and confirm valid setup/expenses.
+2. On desktop, choose **Expense Splitter → Preview / Download Selected Participant Report**.
+3. Review the statement, then select **Download PDF**. Authorize the script if prompted.
+
+Payment instructions and statements always cover the whole confirmed trip, regardless of Review filters. They use the same rounded plan and PDF renderer as email reports. Download sends no email. If the statement changes while the dialog is open, close it and preview again. Native mobile behavior and Google PDF conversion remain unverified.
 
 ## Mobile Workbook Upgrade
 
@@ -421,7 +434,7 @@ Commands use the current canonical clasp names, including `show-file-status` and
 Clone and check the source before connecting Google credentials:
 
 ```sh
-git clone https://github.com/Yash19815/dynamic-travel-expense-splitter.git travel-expense-excel
+git clone https://github.com/Yash19815/RoamTab.git travel-expense-excel
 cd travel-expense-excel
 node --check Code.js
 node --test
@@ -458,7 +471,7 @@ Automatic hook uploads run `clasp push --force` for both projects. Each checkout
 
 <a id="architecture"></a>
 
-## 📂 Project Architecture
+## Project Architecture
 
 ```
 travel-expense-excel/
@@ -471,6 +484,7 @@ travel-expense-excel/
 ├── README.md                 # Project documentation
 ├── assets/                   # Setup, expenses, settlements, and PDF screenshots
 ├── docs/
+│   ├── README.md             # Documentation index and verification status
 │   ├── architecture.md       # Runtime, functions, data formats, and state reference
 │   ├── pre-push-setup.md     # Optional two-project upload hook installation and recovery
 │   ├── marketing.md          # Draft launch plan and release-readiness boundaries
@@ -487,6 +501,7 @@ travel-expense-excel/
     ├── timezone-rounding.test.cjs # Timezone selection, calendar dates, and whole-unit payments
     ├── trip-records.test.cjs # Archive, JSON round-trip, blank trip, and deletion checks
     ├── mobile-workbook.test.cjs # Mobile migration, entry, budgets, recovery, and failure paths
+    ├── expense-review.test.cjs # Review filters, participant details, and PDF downloads
     ├── trip-json-dialog.test.cjs # Download content and import dialog behavior
     ├── preview-pdf.cjs       # Generates sample report HTML without sending email
     ├── helpers/              # Spreadsheet boundary mocks and exact test oracle
@@ -552,7 +567,7 @@ Trip archive tests cover 15 participants and all 500 expenses across JSON parts,
 
 Split/FX tests cover exact and percentage validation, deterministic remainders, half-cent conversion, 500 foreign rows with 2 and 15 participants, cache eviction and 24-hour expiry, API failures, timezone dates, column migration, schema versions 1/2, and authorized versus simple edits. Fetch responses and Google service boundaries are mocked. In a disposable spreadsheet, enable the FX trigger, enter a dated USD expense against INR, and verify live nets, cached recalculation, errors before confirmation, and saved-trip restoration. Capture updated sheet screenshots after that live check.
 
-The local verification recorded on **2026-11-15** passed **288 tests**, including **35 mobile-workbook tests**. These cover version 3 migration, budgets, duplicate acknowledgement, deliberate identical submissions versus retries, contended execution contexts, long Unicode snapshots, and interrupted maintenance. This is local regression evidence, not verification of a published template or native Android/iPhone behavior. See the [verification record](docs/plans/mobile-expense-implementation.md#verification--2026-11-15) and [live release checks](tests/README.md#mobile-workbook-tests-and-release-checks).
+The **2026-12-03** run passed **296 tests**, including the eight Expense Review/report cases. The suite covers version 3 migration, budgets, duplicate checks, submission retries, lock contention, Unicode snapshots, interrupted maintenance, and review/PDF downloads. Local tests use mocked Google services. See [test scope and results](tests/README.md) for remaining Google-service and device checks. The [2026-11-15 record](docs/plans/mobile-expense-implementation.md#verification--2026-11-15) preserves the earlier 288-test result.
 
 ## Deployment and Release
 
@@ -574,7 +589,7 @@ No production upload, native-app signoff, or live email verification is implied 
 
 <a id="troubleshooting"></a>
 
-## 🔧 Troubleshooting
+## Troubleshooting
 
 | Symptom | Fix |
 |---------|-----|
@@ -600,6 +615,8 @@ No production upload, native-app signoff, or live email verification is implied 
 
 ## Documentation
 
+Start with the [documentation index](docs/README.md) for task-based links, current verification status, and historical design records.
+
 | Guide | Use it for |
 | --- | --- |
 | [Architecture and function reference](docs/architecture.md) | Runtime boundaries, entry points, schema/storage formats, state keys, and calculation invariants |
@@ -613,15 +630,13 @@ No production upload, native-app signoff, or live email verification is implied 
 
 <a id="contributing"></a>
 
-## 🤝 Contributing
+## Contributing
 
-Contributions are welcome! Please feel free to open an issue or submit a pull request:
+Open an issue for a bug or proposal. To submit a change:
 
-1. Fork the Repository.
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`).
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`).
-4. Push to the Branch (`git push origin feature/AmazingFeature`).
-5. Open a Pull Request.
+1. Fork the repository and create a branch.
+2. Make the change and run the relevant checks.
+3. Commit the change, push your branch, and open a pull request.
 
 Include a short behavior summary and validation results. Add screenshots when changing sheet layouts or PDF output; verify financial changes with `node --test`.
 
@@ -629,6 +644,6 @@ Include a short behavior summary and validation results. Add screenshots when ch
 
 <a id="license"></a>
 
-## 📜 License
+## License
 
 Distributed under the MIT License. See [LICENSE](LICENSE) for more information.

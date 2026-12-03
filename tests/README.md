@@ -1,6 +1,6 @@
 # Local Tests and Release Checks
 
-The recorded 2026-11-15 local run passed 288 tests, including 35 mobile-workbook cases. See the [verification record](../docs/plans/mobile-expense-implementation.md#verification--2026-11-15). Actual Google permissions, trigger delivery, mobile rendering/navigation, and email conversion/delivery remain separate release checks below.
+The 2026-12-03 local run passed all 296 tests. The [2026-11-15 record](../docs/plans/mobile-expense-implementation.md#verification--2026-11-15) preserves the earlier 288-test run, including 35 mobile-workbook cases. Google permissions, trigger delivery, native mobile behavior, and PDF/email services require separate live checks below.
 
 Run from the repository root with Node.js 22 or newer:
 
@@ -16,6 +16,7 @@ node --test tests/splits-fx.test.cjs
 node --test tests/timezone-rounding.test.cjs
 node --test tests/pre-push.test.cjs
 node --test tests/mobile-workbook.test.cjs
+node --test tests/expense-review.test.cjs
 ```
 
 No dependencies, Google credentials, live spreadsheets, or email access are required.
@@ -60,11 +61,15 @@ Before release, use a disposable copy to:
 
 ## Visual PDF Previews
 
+### Expense Review and statement downloads
+
 `node --test tests/expense-review.test.cjs` covers inclusive timezone-aware date filters, undated/excluded rows, participant relevance, independent analytics and bill filters, classic/upgraded edit routing, source preservation, invalid-filter clearing, unrelated-tab protection, report confirmation, statement parity, stale PDF requests, and sandboxed/escaped preview output. PDF bytes and dialog boundaries are mocked; these checks do not prove Google PDF conversion or browser/native rendering.
 
 The 2026-12-03 run passed all 296 tests, including eight review/report cases, browser-script download success/failure checks, and a 15-person/500-expense review. `node --check Code.js` and `git diff --check` also passed. No live spreadsheet or Google PDF conversion was exercised.
 
 For live verification, open Review in a disposable classic copy and an upgraded copy. Change every filter and B9 from desktop and native mobile; compare displayed row references and date-scoped totals to source inputs. Confirm only valid expenses enable whole-trip payment instructions. Select a participant in B4, open the desktop preview, download a PDF, and compare it to the existing renderer's statement. Change expenses after preview and confirm an outdated download is rejected. Do not send real email for these checks.
+
+### Generated PDF samples
 
 Generated files in `tests/previews/` are local artifacts ignored by Git. Keep intentional documentation screenshots in `assets/`.
 

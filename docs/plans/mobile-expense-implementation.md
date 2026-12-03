@@ -1,5 +1,7 @@
 # Mobile Workbook Implementation Plan
 
+Historical record from 2026-11-15. For current behavior and verification, use the [architecture reference](../architecture.md) and [test guide](../../tests/README.md). Upload statements below describe that date, not the current deployment.
+
 The user accepted all review-added operating limits and authorized implementation on 2026-11-15. The approved specification is [mobile-expense-workbook.md](mobile-expense-workbook.md).
 
 Deliver one combined change, verified incrementally:

@@ -2,7 +2,7 @@
 
 Positioning: An open-source Google Sheets trip expense splitter with flexible splits, currency conversion, minimum-transfer settlements, and personal PDF statements.
 
-Implementation status: the optional mobile workbook adds guided entry, budget charts, validation, and recovery in the local source. The recorded automated verification is 288 passing tests on 2026-11-15. Upload, actual permission/trigger behavior, native Android/iPhone use, and refreshed screenshots remain release checks. Do not describe the public template or mobile compatibility as verified until those checks are recorded; follow the [release workflow](../README.md#deployment-and-release).
+Status: draft, not a release announcement. The 2026-12-03 run passed 296 local tests, and clasp reported successful template/main source uploads. Google permissions, triggers, native Android/iPhone use, PDF conversion, and refreshed screenshots remain unchecked. Do not claim verified template or mobile behavior until those checks are recorded. Follow the [release workflow](../README.md#deployment-and-release).
 
 Primary audience: the person organizing expenses for a friends or family trip. Secondary audience: Google Sheets power users and Apps Script contributors. These are hypotheses from the README, not validated user research.
 
@@ -27,20 +27,14 @@ Add a current social preview image. Add contributor instructions and bug/feature
 
 I built an open-source trip expense splitter inside Google Sheets. It supports 2–15 people, equal/exact/percentage splits, transaction-date currency conversion, and a settlement plan with the fewest transfers. It can also email each participant a personal PDF statement and save trips as JSON.
 
-Try it with fictional data first: https://github.com/Yash19815/dynamic-travel-expense-splitter#quick-start
+Try it with fictional data first: https://github.com/Yash19815/RoamTab#quick-start
 
 If you organize group trips, which part of settling expenses takes you the most time?
 
 ## Measure
 
-Track weekly GitHub visitors, clones, referrers, setup questions, and voluntary reports of completed trips. GitHub Traffic retains visitor/clone history for 14 days, so record it weekly: https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-traffic-to-a-repository
+Track weekly GitHub visitors, clones, referrers, setup questions, and voluntary reports of completed trips. Check GitHub's current traffic-retention rules before choosing a recording schedule: https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-traffic-to-a-repository
 
 Template copies and completed trips are not measured by repository traffic. Do not add tracking to personal spreadsheets without a separate privacy decision. Treat stars as a secondary signal.
 
-## Generated Preview Hygiene
-
-The root already separates runtime files, assets, docs, scripts, and tests. Keep Code.js, TripJson.html, and appsscript.json in place for Apps Script deployment.
-
-The earlier cleanup proposal identified 18 tracked generated HTML/PDF/PNG previews totaling 1,557,837 bytes. Those counts describe that historical snapshot, not the current checkout. As checked on 2026-11-15, `git ls-files tests/previews` returns no tracked preview files and `.gitignore` excludes that directory. Preserve assets/ images used by README.
-
-Keep generated output in `tests/previews/` and intentional documentation screenshots in `assets/`. The preview script regenerates HTML; PDF/PNG exports require browser printing or rendering. Earlier tracked outputs remain in Git history. No further deletion is required for this documentation update.
+Preview storage and screenshot conventions are in the [documentation index](README.md#file-locations).

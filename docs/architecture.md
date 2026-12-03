@@ -76,9 +76,6 @@ Receipt phases are `allocated`, `writing`, `committed`, and explicit `cancelled`
 
 ## Calculation and Reporting Contracts
 
-- `openExpenseReview()` creates the Review surface only on explicit request; an unrelated existing Review tab is not overwritten. `refreshExpenseReview_()` runs on filter edits and recalculation when the surface exists. `buildExpenseReview_()` aggregates original ledger minor units without modifying inputs or re-running allocations on a subgroup. Dates are inclusive calendar dates in the spreadsheet timezone; undated bills are omitted only when date bounds exist. Other bill-list filters do not change analytics totals. Generated review output and controls are neither portable input nor recovery state.
-- `showSelectedReportPreview()` selects Review!B4's current participant and displays an escaped statement inside a sandboxed iframe. `reviewReport_()` enforces the same setup/expense/duplicate gates and whole-unit settlement plan as email. `getReviewReportPdf(personId, token)` recomputes that confirmed statement under the document lock and rejects a changed preview token before PDF conversion. It returns PDF bytes as base64 for a browser Blob download and never invokes MailApp. The token binds rendered HTML, trip identity, and timezone; it is a stale-preview check, not an access credential. Workbook collaborators retain shared-workbook visibility.
-
 - `toMinor_()`, allocation helpers, and `buildLedger_()` calculate with integer minor units. All supported currencies currently use two decimal places, regardless of their usual currency precision.
 - Equal, exact, percentage, and exclusion syntax share `parseSplitAmong_()`. Exact source totals are validated before historical conversion. Remainders follow deterministic participant ordering.
 - Paid totals equal consumed totals; net balances sum to zero. Dashboard category/day totals use converted ledger amounts and count each valid expense once. Person consumption is separate from money paid.
@@ -87,6 +84,16 @@ Receipt phases are `allocated`, `writing`, `committed`, and explicit `cancelled`
 - `buildWholeUnitLedger_()` derives balanced whole-unit payment balances from the exact ledger. `calculateOptimalSettlements_()` finds the minimum transfer count for the balanced ledger supplied to it, using subset dynamic programming bounded to 15 participants.
 - Final sheet/PDF payment instructions use the same rounded payment ledger and deterministic plan. Raw expense data and dashboard spending retain minor-unit accounting; whole-unit settlement adjustments do not rewrite inputs.
 - Sending reports is manual and repeatable, not deduplicated by prior Sent status. Only a participant's relevant expenses enter that participant's PDF. `testEmailPermission()` also sends a real message.
+
+### Expense Review and PDF downloads
+
+`openExpenseReview()` creates Review on request and refuses to overwrite an unrelated tab with that name. `refreshExpenseReview_()` runs on filter edits and recalculation if Review exists.
+
+`buildExpenseReview_()` aggregates the original ledger's minor units. It leaves inputs and split allocations unchanged. Date bounds are inclusive calendar dates in the spreadsheet timezone; setting either bound excludes undated bills. Other bill filters do not change analytics totals. Review controls and output are excluded from portable archives and recovery state.
+
+`showSelectedReportPreview()` uses the participant in Review!B4 and displays an escaped statement in a sandboxed iframe. `reviewReport_()` applies the same setup, expense, duplicate, and whole-unit settlement checks as email reports.
+
+`getReviewReportPdf(personId, token)` rebuilds the confirmed statement under the document lock. It rejects a changed preview token before PDF conversion, then returns base64 bytes for a browser Blob download. It never calls MailApp. The token binds HTML, trip identity, and timezone to detect stale previews; workbook sharing controls access.
 
 ## Persistent Data Formats
 

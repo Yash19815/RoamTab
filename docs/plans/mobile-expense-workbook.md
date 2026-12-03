@@ -143,7 +143,7 @@ Mobile workflows must not require sidebars, custom menus, modal dialogs, or scri
 
 The user explicitly accepted checkpoint gaps, expiration after 20 versions, shared workbook permissions, online scripted actions, desktop setup, and the verification requirements. Shared draft editing, schema/layout migration, broader maintenance, and real-device trigger behavior remain material risks to address during implementation and testing.
 
-The following technical constraints were introduced during peer review: mandatory organizer-owned trigger installation even for local currency; organizer-only restoration and cooperative maintenance while owner/executor edits are paused; supported whole-row sorting with partial-row sorting unsupported; no guaranteed five-minute backup interval; and capacity failures that can block replacement. They were presented together after peer review. The user explicitly accepted them and authorized coding with “yes start coding” on 2026-11-15.
+The following technical constraints were introduced during peer review: mandatory organizer-owned trigger installation even for local currency; organizer-only restoration and cooperative maintenance while owner/executor edits are paused; supported whole-row sorting with partial-row sorting unsupported; no guaranteed five-minute backup interval; and capacity failures that can block replacement. They were presented together after peer review. The user explicitly accepted them and authorized coding with "yes start coding" on 2026-11-15.
 
 ## Decision Log
 
